@@ -100,7 +100,7 @@ This baseline is deliberately simple, a closed-form fit. A stronger classical ba
 
 - **Observations generated from a slightly wrong reference (fixed in the notebook source; outputs not regenerated).** The "exact" observations came from `exact_burgers`, which integrated the Hopf-Cole formula over η ∈ [−1, 1] only. That truncates the kernel near the walls, and `scipy.quad` also missed narrow peaks at a few points. Regenerating the same 200 seeded observation points and comparing against a converged evaluation shows:
   - All **60 shock-window observations are accurate** (RMS deviation 4e-5). These are the observations that identify ν.
-  - **28 of the 140 general observations are off by more than 0.01** (max 0.085). 21 of them lie near the walls (|x| > 0.8), where they also contradict the `u(±1, t) = 0` boundary loss. Over all 200 points the RMS deviation is 0.016.
+  - **28 of the 140 general observations are off by more than 0.01** (max 0.085). 21 of them lie near the walls (|x| > 0.8), where the truncated reference failed to decay to the boundary value u(±1, t) = 0, so they pull against the boundary loss. Over all 200 points the RMS deviation is 0.016.
 
   So the "clean" runs actually fitted data with a systematic error of about the size of the σ = 0.01 noise level, placed mostly where ν has little influence. The headline conclusion (ν recovered to ≈ 0.6% once the shock is sampled) is therefore plausible, but the exact numbers would change somewhat on a re-run with the corrected reference. They are reported as they were produced.
 - The observation locations were seeded (`np.random.seed(42)`), but PyTorch was not: collocation points, initialisation and noise draws were random. A `torch.manual_seed(0)` has since been added.
