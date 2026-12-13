@@ -1,6 +1,7 @@
-torch
-numpy
-scipy
-matplotlib
-deepxde
-jupyter
+# Runtime dependencies for the notebooks (Colab already ships all of these except deepxde).
+torch>=2.0
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+deepxde>=1.10    # Week 3 only; picks the first installed backend (the original run used TensorFlow on Colab)
+jupyter>=1.0

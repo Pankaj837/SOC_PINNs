@@ -1,0 +1,5 @@
+# Lightweight checks used by CI (no torch / GPU needed).
+nbformat>=5.9
+ruff>=0.6
+pytest>=8.0
+numpy>=1.24
