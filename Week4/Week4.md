@@ -4,6 +4,8 @@
 
 Week 4 focused on reproducing the benchmark PINN result from the founding paper (Raissi et al. 2019) using pure PyTorch, no libraries. The Burgers' equation was solved using both **soft** and **hard** boundary condition enforcement, and an honest comparison between PINNs and classical Finite Element Methods (FEM) was written based on Grossmann et al. 2023.
 
+> Notebook: [`PINNS_Week4.ipynb`](PINNS_Week4.ipynb). Its outputs are from the original run; source edits made afterwards (corrected reference solution and a seed; see Known issues) were not re-executed.
+
 ---
 
 ## Topics Covered
@@ -13,7 +15,7 @@ Week 4 focused on reproducing the benchmark PINN result from the founding paper 
 The standard PINN benchmark from Raissi et al. 2019:
 
 ```
-uₜ + u uₓ = (ν/π) uₓₓ,   x ∈ [−1, 1],  t ∈ [0, 1]
+uₜ + u uₓ = ν uₓₓ,   x ∈ [−1, 1],  t ∈ [0, 1]
 
 Boundary:  u(−1, t) = 0,  u(1, t) = 0
 Initial:   u(x, 0) = −sin(πx)
@@ -22,7 +24,7 @@ Initial:   u(x, 0) = −sin(πx)
 
 **Why Burgers' equation is the PINN benchmark:**
 - It is **nonlinear**, contains the `u × uₓ` term
-- It develops a **near-discontinuous shock** at `t=1, x=0`
+- It develops a **near-discontinuous shock** at `x=0`, which forms around `t ≈ 1/π ≈ 0.32` and keeps steepening until `t=1`
 - It has a known analytical solution (via Hopf-Cole transform)
 
 This makes it a good stress test for PINNs.
@@ -72,7 +74,8 @@ This guarantees exact BC satisfaction without any penalty term, simplifying trai
 **Collocation points:** 10,000 interior points (random)  
 **Boundary points:** 200  
 **Initial condition points:** 100  
-**Optimizer:** Adam, 10,000 epochs
+**Loss:** `L_pde + 10·L_ic + 10·L_bc`  
+**Optimizer:** Adam (lr = 1e-3), 10,000 epochs
 
 **Deliverables:**
 1. Plot of `u(x, t)` predicted by the PINN
@@ -102,12 +105,12 @@ Based on Grossmann et al. 2023 ("Can PINNs beat FEM?"), answered: when would you
 ### Part A — Burgers' PINN
 
 - PINN captured the main shock structure in Burgers' equation
-- Highest error concentrated near `t=1, x=0`, exactly where the shock develops
+- The error is concentrated in a thin band along the shock line `x=0`, from about `t≈0.35` (when the shock forms) to `t=1`, peaking at ≈ 1.2 where the predicted shock is slightly misplaced; elsewhere it is small
 - This is expected: PINNs struggle with near-discontinuous solutions
 
 ### Part B — Soft vs Hard BCs
 
-**L² Error Comparison:**
+**L² Error Comparison** (RMS error `sqrt(mean((u_pinn − u_exact)²))` on a 256 × 100 grid; see Known issues for the reference used):
 
 | Method | L2 Error |
 |---|---|
@@ -134,15 +137,21 @@ FEM requires a mesh. In 10+ dimensions, meshing is computationally impossible (c
 When you have noisy experimental data AND a known PDE, PINNs can fuse both into one training loss. Example: reconstructing a full velocity field from a few PIV sensor readings in fluid mechanics. FEM has no native way to incorporate scattered data.
 
 **Honest Limitations:**
-- PINNs struggle with sharp shocks (as seen in this Burgers' result, error peaks at t=1)
+- PINNs struggle with sharp shocks (as seen in this Burgers' result, the error is concentrated along the shock)
 - Training is slow, sensitive to hyperparameters, and not guaranteed to converge
 - For any smooth forward PDE on a simple domain, FEM is faster and more accurate
 
 ## Conclusion & Next Steps
 
-Week 4 established that **the boundary condition enforcement strategy has a measurable effect on accuracy** — hard BCs cut L² error roughly 3x by removing a competing loss term. It also produced the field's standard benchmark result (Burgers' shock capture) as a reference point for everything that follows.
+Week 4 established that **the boundary condition enforcement strategy has a measurable effect on accuracy**: in this run, hard BCs cut the L² error roughly 3x by removing a competing loss term (single run per method; see Known issues). It also produced the field's standard benchmark result (Burgers' shock capture) as a reference point for everything that follows.
 
 In **Week 5**, the shock-region accuracy problem observed here is addressed directly using Fourier feature embeddings and gradient-norm loss balancing.
 
 ---
+
+## Known issues
+
+- **Reference solution (fixed in the notebook source after the run; outputs not regenerated).** The original `exact_burgers` evaluated the Hopf-Cole integral over η ∈ [−1, 1] only, but the integral runs over the whole real line. This truncated the Gaussian kernel near the walls, giving `u(±1, t) ≈ ±0.098` at t = 1 instead of 0, and `scipy.quad` also missed narrow peaks at a few interior points (e.g. −0.47 instead of −0.90 at x ≈ 0.21, t ≈ 0.17; these are the small isolated dots in the error plot). Against a converged evaluation, the old reference has an RMS error of **0.020** (max 0.43) on the 256 × 100 grid. By the triangle inequality, each reported L2 error could therefore be off by up to ±0.020: the soft-BC error lies in [0.052, 0.092] and the hard-BC error in [0.003, 0.044], so **hard < soft still holds**, but the exact 3x ratio does not. The hard-BC model is exactly 0 at x = ±1, where the old reference was not, so it was penalised by the reference error in particular.
+- Each method was trained once, without a seed (a seed has since been added). The identical soft-BC configuration scored 0.029 in Week 5, against 0.072 here, so run-to-run variability is large.
+- The soft- and hard-BC loss curves measure different objectives (the hard-BC loss has no boundary term), so their values are not directly comparable; the L2 errors are the fair comparison.
 

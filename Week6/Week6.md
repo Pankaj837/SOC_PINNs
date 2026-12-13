@@ -4,6 +4,8 @@
 
 Weeks 1–5 all solved **forward** problems: given a known PDE and its parameters, find the solution `u(x,t)`. Week 6 flips this around, the PDE's form is known, but one physical parameter is not. This is an **inverse problem**, and it's where PINNs do something classical solvers genuinely can't: treat the unknown parameter as just another trainable variable, optimized jointly with the network weights, using nothing but sparse, noisy observations plus the physics itself.
 
+> Notebook: [`PINNs_Week6.ipynb`](PINNs_Week6.ipynb). Its outputs are from the original run; source edits made afterwards (a seed and removal of an unused variable) were not re-executed.
+
 ---
 
 ## Topics Covered
@@ -35,13 +37,13 @@ Physics alone (`L_pde`) has infinitely many `(u, k)` pairs that satisfy it. Data
 
 ### Part A — Recover k from Sparse Observations
 
-**Ground truth:** generated via `scipy.solve_ivp`, then 100 points sampled at random `(x, t)` locations with `u` values as the only observed data.
+**Ground truth:** `u(x, 0) = sin(πx)`, `u(0, t) = u(1, t) = 0`, solved by the method of lines (50-point finite-difference grid, `scipy.solve_ivp`), then 100 points sampled at random grid locations `(x, t)` with `u` values as the only observed data.
 **Network:** 4×64 tanh PINN, `k` initialized far from the truth (0.5 vs true 0.01).
-**Loss:** `L_pde + 10·L_data + 10·L_ic + 10·L_bc`, 10,000 Adam epochs.
+**Loss:** `L_pde + 10·L_data + 10·L_ic + 10·L_bc`, 10,000 Adam epochs (lr = 1e-3), `k` clamped to stay positive.
 
 **Deliverables:**
 1. Loss curve + `k` convergence plot
-2. Noise sensitivity sweep at σ ∈ {0%, 1%, 5%}
+2. Noise sensitivity sweep at σ ∈ {0, 0.01, 0.05}: Gaussian noise with absolute standard deviation σ added to the observations (u ∈ [0, 1], so roughly 0%, 1%, 5% of the peak value); each level is a fresh model trained for 5,000 epochs
 
 ### Part B — Track Proposal
 
@@ -61,7 +63,11 @@ Selected a specialization track for Weeks 7-8, with reading plan and project des
 | 0.01 | 0.011546 | 15.46% |
 | 0.05 | 0.006041 | 39.59% |
 
-Error grows with noise, as expected, noisier observations pull the data-fitting term toward incorrect values, and with only 100 sparse points there's limited redundancy to average that noise out. Recovery stays in a reasonable, physically plausible range even at 5% noise rather than diverging wildly, since the PDE residual continues to regularize the fit.
+Error grows with noise, as expected: noisier observations pull the data-fitting term toward incorrect values, and with only 100 sparse points there's limited redundancy to average that noise out. Recovery stays in a reasonable, physically plausible range even at 5% noise rather than diverging wildly, since the PDE residual continues to regularize the fit.
+
+**Why k is hard to pin down here:** the solution is essentially `u ≈ e^(−(k + Dπ²)t) sin(πx)`, and with D = 0.001, `Dπ² ≈ 0.0099`, about the same size as k = 0.01. Over t ∈ [0, 1], u decays by only ~2% in total, of which k accounts for ~1%. Recovering k to 10% therefore means resolving a ~0.1% change in u, and noise with σ = 0.01 is as large as k's entire signal. That explains the steep noise sensitivity.
+
+The clean main run (10,000 epochs, 9.88%) and the σ = 0 sweep run (5,000 epochs, 2.03%) differ only in training length and random initialisation. The main run's estimate was 0.010475 at epoch 9,000 and drifted to 0.010988 by the end, so single-run numbers at this precision are noisy.
 
 ---
 
@@ -81,3 +87,7 @@ Error grows with noise, as expected, noisier observations pull the data-fitting 
 Week 6 demonstrated the core idea behind PINN-based inverse problems: an unknown physical parameter can be recovered purely by making it trainable and letting the physics + data constrain it jointly, no separate optimization loop needed the way classical methods require.
 
 In **Week 7-8 (Track A)**, this same approach is pushed onto a genuinely harder, nonlinear problem: recovering Burgers' equation's viscosity from sparse, noisy data.
+
+## Known issues
+
+- The observation locations were seeded (`np.random.seed(42)`), but PyTorch was not, so collocation points, network initialisation and the noise draws differed from run to run. A `torch.manual_seed(0)` has since been added to the notebook source.
