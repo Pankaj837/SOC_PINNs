@@ -1,52 +1,49 @@
 # SOC-26: Physics-Informed Neural Networks
-A from-scratch implementation of Physics-Informed Neural Networks in PyTorch, progressing from automatic differentiation fundamentals to solving canonical PDEs, mitigating spectral bias, and finally recovering unknown physical parameters from sparse, noisy sensor data on a nonlinear PDE.
 
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![DeepXDE](https://img.shields.io/badge/DeepXDE-PDE%20solver-0b7285)
+![Jupyter](https://img.shields.io/badge/Jupyter-notebooks-F37626?logo=jupyter&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+A from-scratch implementation of Physics-Informed Neural Networks in PyTorch, progressing from automatic differentiation fundamentals to solving canonical PDEs, mitigating spectral bias, and finally recovering unknown physical parameters from sparse, noisy sensor data on a nonlinear PDE.
 
 ## Project Goal
 Build a solid practical understanding of Physics-Informed Neural Networks (PINNs), neural networks trained to satisfy differential equations as part of their loss function, progressing from automatic differentiation fundamentals to solving canonical PDEs, the benchmark Burgers' equation, and inverse problems where an unknown physical parameter is recovered purely from sparse sensor data.
 
-## Repo Layout
+## Highlight — Track A: recovering Burgers' viscosity from sparse, noisy data
+
+| Setting | Recovered ν error |
+|---|---|
+| PINN, clean observations | **0.64 %** |
+| PINN, 10 % observation noise | **< 4 %** |
+| Classical scipy curve fit (linear-diffusion assumption) | 1184 % |
+
+A PINN treats the unknown viscosity ν of the nonlinear Burgers' equation as a trainable parameter and fits it jointly
+with the solution from only **200 sparse, noisy observations**. The first version converged to the wrong ν (75–215 %
+error) whatever the optimizer settings. The root cause was **identifiability**: at this small ν the viscous shock is so
+thin that no observation landed inside it. Sampling observations and collocation points with deliberate coverage of the
+shock, a log-space parametrization of ν, and L-BFGS refinement after Adam fixed it. The classical baseline fails because
+it assumes a closed-form solution shape that the nonlinear problem does not have. Full write-up:
+[`Week7&8/Week7&8.md`](Week7%268/Week7%268.md).
+
+## Repo layout
 
 ```
-SOC-26-PINNs
+SOC_PINNs
 ├── README.md
-├── Week1
-│   ├── Week1.md
-│   └── Solutions
-├── Week2
-│   ├── Week2.md
-│   └── solutions
-├── Week3
-│   ├── Week3.md
-│   └── solutions
-├── Week4
-│   ├── Week4.md
-│   └── solutions
-├── Week5
-│   ├── Week5.md
-│   └── solutions
-├── Week6
-│   ├── Week6.md
-│   └── solutions
-├── Week7&8
-│   ├── Week7&8.md
-│   └── solutions
-├── slides.pdf
-└── Readme.md
+├── Week1/  Week1.md, PINNs_Week1.ipynb        autograd fundamentals
+├── Week2/  Week2.md, PINNs_Week2.ipynb        first PINN: damped harmonic oscillator
+├── Week3/  Week3.md, PINNS_Week3.ipynb        heat and wave equations (DeepXDE)
+├── Week4/  Week4.md, PINNS_Week4.ipynb        Burgers' equation, soft vs hard BCs
+├── Week5/  Week5.md, PINNs_Week5.ipynb        spectral bias: Fourier features, loss balancing
+├── Week6/  Week6.md, PINNs_Week6.ipynb        inverse problem: diffusion-reaction rate
+└── Week7&8/ Week7&8.md, PINNs_Week7_Progress.ipynb, PINNs_Week8_Final.ipynb
+                                               Track A: Burgers' viscosity recovery
 ```
 
-Each `WeekX.md` contains:
-
-- Short overview of the week
-- Topics covered and why they matter
-- Problems/assignments solved
-- Key results and figures
-
-The `solutions/` folder holds the Jupyter notebooks implementing the solved problems for that week. ( Link if uploaded file doesn't work : https://drive.google.com/drive/folders/10SzPzSxJl2s6ZP1kIzczt-fP4zIfiqas?usp=sharing ) 
-
-Each `WeekX.md` documents that module: the problem, the approach, the results, and what it feeds into next. The `solutions/` folder holds the runnable notebook(s).
-
----
+Each `WeekN.md` documents that module: the problem, the approach, the results, and what it feeds into next. The
+notebook next to it is self-contained: open it in Colab or Jupyter and run all cells top to bottom. (Backup copy of the
+notebooks: [Google Drive](https://drive.google.com/drive/folders/10SzPzSxJl2s6ZP1kIzczt-fP4zIfiqas?usp=sharing).)
 
 ## What to Expect
 
@@ -111,29 +108,23 @@ Each module builds a capability the next one needs:
 6. **Use the physics constraint to recover unknowns, not just solve forward problems** (Week 6) → this is where PINNs do something classical solvers can't
 7. **Push that to a genuinely hard nonlinear inverse problem** (Week 7-8) → and prove it against a classical baseline
 
-
 ---
 
-## Dependencies
+## Run it
 
-```
-torch
-numpy
-matplotlib
-deepxde
-scipy
+```bash
+pip install -r requirements.txt
+jupyter notebook Week1/PINNs_Week1.ipynb
 ```
 
----
-
-## How to Review the Work
-
-1. Open `WeekX/WeekX.md` to read the weekly summary and findings.
-2. Open `WeekX/solutions/` for the Jupyter notebook implementing the solved problems ( Every notebook is self-contained, open it in Colab/Jupyter and run all cells top to bottom, no shared state between modules )
+Or open any notebook directly in Google Colab. The notebooks share no state, so each one runs on its own.
 
 ---
 
 ## Status
 
-This repository contains completed work for Weeks 1-8 complete including the Track A specialization (Inverse Problems & Parameter Identification) of the SOC-26 project.
-Submitted as Endterm Report.
+This repository contains completed work for Weeks 1–8, including the Track A specialization (Inverse Problems & Parameter Identification) of the SOC-26 project (Summer of Code 2026, IIT Bombay), submitted as the end-term report.
+
+## License
+
+[MIT](LICENSE)
