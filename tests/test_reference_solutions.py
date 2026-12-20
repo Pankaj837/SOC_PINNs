@@ -1,6 +1,6 @@
 """Check the analytical reference solutions that the notebooks score their PINNs against.
 
-The functions are read straight out of the notebooks (no copies to drift out of sync) and run on CPU
+The functions are read straight out of the notebooks and scripts (no copies to drift out of sync) and run on CPU
 with NumPy only, so these tests need neither torch nor a GPU.
 """
 
@@ -21,36 +21,41 @@ BURGERS_NOTEBOOKS = [
     "Week7&8/PINNs_Week7_Progress.ipynb",
     "Week7&8/PINNs_Week8_Final.ipynb",
 ]
+RERUN_SCRIPT = "Week7&8/rerun_track_a.py"
 
 # Minimal NumPy stand-in for the few torch calls used by the Week 2 reference solution.
 TORCH_SHIM = types.SimpleNamespace(sqrt=np.sqrt, tensor=np.asarray, exp=np.exp, cos=np.cos, sin=np.sin)
 
 
-def function_source(notebook: str, name: str) -> str:
-    """Return the source of the top-level function `name` defined in a notebook's code cells."""
-    cells = json.loads((ROOT / notebook).read_text(encoding="utf-8"))["cells"]
-    for cell in cells:
-        if cell["cell_type"] != "code":
-            continue
-        src = "".join(cell["source"])
+def code_blocks(path: str) -> list[str]:
+    """The code cells of a notebook, or the whole text of a .py file."""
+    text = (ROOT / path).read_text(encoding="utf-8")
+    if path.endswith(".py"):
+        return [text]
+    return ["".join(c["source"]) for c in json.loads(text)["cells"] if c["cell_type"] == "code"]
+
+
+def function_source(path: str, name: str) -> str:
+    """Return the source of the top-level function `name` defined in a notebook or script."""
+    for src in code_blocks(path):
         if f"def {name}(" not in src:
             continue
         for node in ast.parse(src).body:
             if isinstance(node, ast.FunctionDef) and node.name == name:
                 return ast.get_source_segment(src, node)
-    raise LookupError(f"{name} not found in {notebook}")
+    raise LookupError(f"{name} not found in {path}")
 
 
-def load_function(notebook: str, name: str, **namespace):
-    ns = {"np": np, "nu_true": NU, **namespace}
-    exec(function_source(notebook, name), ns)
+def load_function(path: str, name: str, **namespace):
+    ns = {"np": np, "nu_true": NU, "NU_TRUE": NU, **namespace}
+    exec(function_source(path, name), ns)
     return ns[name]
 
 
 # ---------------------------------------------------------------- Burgers (Weeks 4, 5, 7, 8)
 
 
-@pytest.fixture(scope="module", params=BURGERS_NOTEBOOKS)
+@pytest.fixture(scope="module", params=[*BURGERS_NOTEBOOKS, RERUN_SCRIPT])
 def exact_burgers(request):
     return load_function(request.param, "exact_burgers")
 
@@ -58,6 +63,26 @@ def exact_burgers(request):
 def test_all_notebooks_share_one_burgers_reference():
     sources = {function_source(nb, "exact_burgers").replace("nu=nu_true", "nu=0.01/np.pi") for nb in BURGERS_NOTEBOOKS}
     assert len(sources) == 1
+
+
+def test_rerun_script_uses_the_notebook_observation_points():
+    exact = load_function(RERUN_SCRIPT, "exact_burgers")
+    x, t, u = load_function(RERUN_SCRIPT, "observations", exact_burgers=exact)()
+    np.random.seed(42)  # the draw order of the Week 8 notebook
+    x_gen, t_gen = np.random.uniform(-1, 1, 140), np.random.uniform(0, 1, 140)
+    x_shock, t_shock = np.random.uniform(-0.15, 0.15, 60), np.random.uniform(0.6, 1.0, 60)
+    assert np.array_equal(x, np.concatenate([x_gen, x_shock]))
+    assert np.array_equal(t, np.concatenate([t_gen, t_shock]))
+    assert u.shape == (200,) and np.abs(u).max() <= 1.0
+
+
+def test_exact_solution_fit_recovers_the_viscosity_from_clean_data():
+    exact = load_function(RERUN_SCRIPT, "exact_burgers")
+    x, t, u = load_function(RERUN_SCRIPT, "observations", exact_burgers=exact)()
+    burgers_at = load_function(RERUN_SCRIPT, "burgers_at")
+    assert np.abs(burgers_at(x, t, NU) - u).max() < 1e-9  # the vectorised version agrees with the scalar one
+    nu = load_function(RERUN_SCRIPT, "exact_solution_fit", burgers_at=burgers_at)(x, t, u)
+    assert nu == pytest.approx(NU, rel=1e-3)
 
 
 def test_burgers_initial_condition(exact_burgers):

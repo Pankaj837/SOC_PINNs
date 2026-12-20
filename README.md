@@ -20,23 +20,34 @@ sparse sensor data alone.
 
 ## Highlight: Track A, recovering Burgers' viscosity from sparse, noisy data
 
-| Setting | Recovered ν error |
-|---|---|
-| PINN, clean observations | **0.64 %** |
-| PINN, 10 % observation noise (σ = 0.10) | **3.76 %** |
-| Classical closed-form fit (scipy `curve_fit`, linear-diffusion assumption) | 1184 % |
+| Noise σ | Seeds | PINN, mean ν error (range) | Least-squares fit with the exact solution, mean (range) |
+|---|---:|---:|---:|
+| 0 (clean) | 3 | **0.01 %** (0.00–0.02 %) | 0.00 % |
+| 0.01 | 3 | **0.64 %** (0.13–1.53 %) | 1.09 % (0.26–2.41 %) |
+| 0.05 | 8 | **6.94 %** (2.52–11.88 %) | 5.80 % (1.24–12.87 %) |
+| 0.10 | 8 | **27.51 %** (4.99–50.87 %) | 11.78 % (2.44–27.58 %) |
+
+A fit that assumes linear diffusion instead of Burgers' equation (scipy `curve_fit`) is off by 1229 %.
+
+- **Without noise the PINN recovers ν almost exactly.**
+- **Up to σ = 0.05 its error is about as large as that of a fit that already knows the exact solution,** so the limit is
+  the information in 200 noisy points, not the method.
+- **At σ = 0.10 the PINN is clearly worse than that fit** and underestimates ν in 7 of 8 runs. I have not found out why.
+
+These numbers come from [`rerun_track_a.py`](Week7%268/rerun_track_a.py), which repeats the notebook's recipe with the
+corrected reference solution and several seeds. The submitted notebook reported 0.64 % (clean) and 3.76 % (σ = 0.10) from
+one run each. The 3.76 % was a lucky draw: none of the eight repeats came that close.
 
 A PINN treats the unknown viscosity ν of the nonlinear Burgers' equation as a trainable parameter. It fits ν jointly
 with the solution, using only **200 sparse, noisy observations** and a starting guess 16× too large. The first version
 converged to the wrong ν (75–215 % error) whatever the optimizer settings. The root cause was **identifiability**: at
 this small ν the viscous shock is so thin that no observation landed inside it. Three changes fixed it: sampling
 observations and collocation points with deliberate coverage of the shock, a log-space parametrization of ν, and L-BFGS
-refinement after Adam. The closed-form baseline fails because it assumes a solution shape that the nonlinear problem
-does not have. It is a deliberately simple baseline; a numerical Burgers solver wrapped in a least-squares fit would be
-the stronger classical comparison.
+refinement after Adam. The linear-diffusion fit fails because it assumes a solution shape that the nonlinear problem
+does not have. The fit with the exact solution is the stronger comparison, and it beats the PINN at high noise. It is
+only possible because this problem has a known solution; the PINN needs just the equation.
 
-Full write-up: [`Week7&8/Week7&8.md`](Week7%268/Week7%268.md). Every number is a single run (see
-[Known issues](#known-issues)).
+Full write-up: [`Week7&8/Week7&8.md`](Week7%268/Week7%268.md).
 
 ## Results by week
 
@@ -48,7 +59,7 @@ Full write-up: [`Week7&8/Week7&8.md`](Week7%268/Week7%268.md). Every number is a
 | [4](Week4/Week4.md) | Burgers' equation, soft vs hard BCs | RMS error 0.072 (soft) vs 0.023 (hard BCs) |
 | [5](Week5/Week5.md) | Fourier features, gradient-norm balancing | RMS error 0.029 (vanilla) → 0.020 (Fourier features, σ = 10) |
 | [6](Week6/Week6.md) | Inverse problem: reaction rate k | k recovered to 2–10 % (clean), 40 % at σ = 0.05 |
-| [7–8](Week7%268/Week7%268.md) | Inverse problem: Burgers' viscosity ν | ν recovered to 0.64 % (clean), < 4 % at σ = 0.10 |
+| [7–8](Week7%268/Week7%268.md) | Inverse problem: Burgers' viscosity ν | ν error 0.01 % (clean), 0.6 % at σ = 0.01, 7 % at σ = 0.05, 28 % at σ = 0.10 (means over 3–8 seeds) |
 
 ## Repo layout
 
@@ -188,12 +199,13 @@ from the original runs. Details are in each week's write-up.
   instead of the whole real line, and `scipy.quad` missed narrow peaks at a few points. The old reference has an RMS
   error of 0.020 (max 0.43) on the evaluation grid. Effects: the Week 4 conclusion (hard BCs beat soft BCs) still holds
   within that bound, but the Week 5 ranking between methods is not conclusive. In Track A, all 60 shock-region
-  observations were accurate, but 28 of the 140 general observations (mostly near x = ±1) were off by more than 0.01.
+  observations were accurate, but 28 of the 140 general observations (mostly near x = ±1) were off by more than 0.01;
+  Track A has been rerun with the corrected solution (see the highlight above).
 - **Oscillator reference solution (Week 2).** It omitted a term needed for ẋ(0) = 0. Its own RMS error at ω₀ = 1
   (0.028) is as large as the reported PINN error there. The spectral-bias finding for ω₀ ≥ 5 is unaffected.
 - **Week 3 write-up numbers** have been corrected to match the notebook: relative L2 error 0.027 (not 0.013), and maximum
   absolute error ≈ 0.018 (not 0.007).
-- **Single runs.** Every experiment was trained once without a PyTorch seed. Run-to-run variation is large: the same
+- **Single runs.** Every notebook experiment was trained once without a PyTorch seed (the Track A rerun uses 3–8 seeds). Run-to-run variation is large: the same
   vanilla Burgers PINN scored 0.072 in Week 4 and 0.029 in Week 5.
 
 ## Status

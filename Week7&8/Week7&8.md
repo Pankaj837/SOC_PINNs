@@ -51,7 +51,33 @@ Everything above, plus:
 
 ## Key Results
 
-### Clean-data recovery
+### Rerun with the corrected reference solution and several seeds
+
+[`rerun_track_a.py`](rerun_track_a.py) repeats the noise-sweep recipe below (8,000 Adam epochs, then up to 3,000 L-BFGS
+iterations) on observations from the corrected `exact_burgers`. Each seed changes the collocation points, the
+initialisation and the noise. For the same noisy data it also fits ν by least squares with the exact solution, which
+shows how well ν can be determined from these 200 points at all. Every run is in
+[`rerun_track_a.json`](rerun_track_a.json).
+
+| Noise σ | Seeds | PINN, mean ν error (range) | Least-squares fit with the exact solution, mean (range) |
+|---|---:|---:|---:|
+| 0 (clean) | 3 | **0.01 %** (0.00–0.02 %) | 0.00 % |
+| 0.01 | 3 | **0.64 %** (0.13–1.53 %) | 1.09 % (0.26–2.41 %) |
+| 0.05 | 8 | **6.94 %** (2.52–11.88 %) | 5.80 % (1.24–12.87 %) |
+| 0.10 | 8 | **27.51 %** (4.99–50.87 %) | 11.78 % (2.44–27.58 %) |
+
+**These numbers replace the single-run results below.** What they show:
+
+- **Clean data:** the error drops from 0.64% to 0.01%. The slightly wrong observations are the likely reason the original was higher.
+- **Noise matters far more than the single runs suggested.** The original sweep reported 0.55% at σ = 0.05 and 3.76% at
+  σ = 0.10. The eight repeats gave 2.5–11.9% and 5.0–50.9%, so both originals were lucky draws.
+- **Much of that error is in the data, not the method.** Even the fit with the exact solution is off by 5.8% and 11.8% on
+  average. ν only shows in the thin shock, and 60 noisy points there do not pin it down.
+- **At σ = 0.10 the PINN adds error of its own.** It is worse than the exact fit in 7 of 8 runs and underestimates ν in 7 of 8
+  (26% too low on average). The cause was not investigated; the fixed loss weight on the noisy observations
+  (`50·L_data`) is the first thing to test.
+
+### Clean-data recovery (original single run)
 
 From the final notebook (`PINNs_Week8_Final.ipynb`):
 
@@ -64,7 +90,7 @@ From the final notebook (`PINNs_Week8_Final.ipynb`):
 
 The Week 7 checkpoint run of the same code gave 0.003200 (0.52%) after Adam and 0.003163 (0.62%) after L-BFGS. In both runs the L-BFGS refinement moved ν slightly *away* from the true value (0.23% → 0.64% and 0.52% → 0.62%): the optimizer minimises the training loss, not the ν error, and at this level the two are not perfectly aligned.
 
-### Noise Sensitivity
+### Noise Sensitivity (original single runs)
 
 | Noise σ | Recovered ν | Rel. Error |
 |---|---|---|
@@ -73,7 +99,7 @@ The Week 7 checkpoint run of the same code gave 0.003200 (0.52%) after Adam and 
 | 0.05 | 0.003166 | 0.55% |
 | 0.10 | 0.003303 | 3.76% |
 
-Error stays under 4% even at 10% observation noise: the PDE residual term acts as a regularizer, preventing the fit from chasing noise the way a purely data-driven method would. Each level is a single run with a single noise draw, so differences below ~1% (e.g. 0.36% vs 0.55%) are within run-to-run variation.
+The original write-up concluded from this table that the error stays under 4% even at 10% noise. **The rerun above does not support that.** Each level here is a single run with a single noise draw, which says little about the typical error.
 
 ### PINN vs. Classical Baseline
 
@@ -84,7 +110,7 @@ Error stays under 4% even at 10% observation noise: the PDE residual term acts a
 
 The baseline fits `u(x,t) ≈ A·sin(πx)·exp(−k·t)` (the single-mode solution of the *linear* heat equation) with `scipy.optimize.curve_fit` and converts the decay rate via `ν = k/π²`. It fails completely on Burgers' equation because that assumption breaks down under the nonlinear `u·uₓ` term. The PINN makes no such assumption; it learns the full nonlinear solution and recovers ν from the physics constraint plus the data.
 
-This baseline is deliberately simple, a closed-form fit. A stronger classical baseline would wrap a numerical Burgers solver (finite differences or FEM) in a least-squares fit over ν; it would very likely also recover ν well, at the cost of one full PDE solve per optimizer step. The comparison above shows the cost of a wrong model assumption, not that PINNs beat every classical method.
+This baseline is deliberately simple, a closed-form fit. The rerun above adds the stronger comparison, a least-squares fit with the exact Burgers solution: it matches the PINN at low noise and beats it at σ = 0.10. The comparison in this table shows the cost of a wrong model assumption, not that PINNs beat every classical method.
 
 ---
 
@@ -102,9 +128,9 @@ This baseline is deliberately simple, a closed-form fit. A stronger classical ba
   - All **60 shock-window observations are accurate** (RMS deviation 4e-5). These are the observations that identify ν.
   - **28 of the 140 general observations are off by more than 0.01** (max 0.085). 21 of them lie near the walls (|x| > 0.8), where the truncated reference failed to decay to the boundary value u(±1, t) = 0, so they pull against the boundary loss. Over all 200 points the RMS deviation is 0.016.
 
-  So the "clean" runs actually fitted data with a systematic error of about the size of the σ = 0.01 noise level, placed mostly where ν has little influence. The headline conclusion (ν recovered to ≈ 0.6% once the shock is sampled) is therefore plausible, but the exact numbers would change somewhat on a re-run with the corrected reference. They are reported as they were produced.
+  So the "clean" runs actually fitted data with a systematic error of about the size of the σ = 0.01 noise level, placed mostly where ν has little influence. The rerun at the top of *Key Results* uses the corrected observations.
 - The observation locations were seeded (`np.random.seed(42)`), but PyTorch was not: collocation points, initialisation and noise draws were random. A `torch.manual_seed(0)` has since been added.
-- Single run per configuration (see the noise-sweep caveat above).
+- The notebook has a single run per configuration. The rerun shows how misleading that was for the noisy cases.
 
 ## Conclusion
 
