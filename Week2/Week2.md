@@ -86,11 +86,11 @@ Answered two questions about spectral bias and proposed a hypothetical fix.
 
 | ω₀ | L2 Error |
 |---|---|
-| 1 | 0.028 ✅ |
-| 5 | 0.548 ❌ |
-| 10 | 0.554 ❌ |
-| 15 | 0.554 ❌ |
-| 20 | 0.555 ❌ |
+| 1 | 0.028 (learned) |
+| 5 | 0.548 (failed) |
+| 10 | 0.554 (failed) |
+| 15 | 0.554 (failed) |
+| 20 | 0.555 (failed) |
 
 The PINN learned `ω₀=1` (slow oscillation) closely. For `ω₀=5` and above, the error plateaued near 0.55, which is what predicting x ≈ 0 everywhere gives (the RMS of the exact solution itself is ≈ 0.56).
 
