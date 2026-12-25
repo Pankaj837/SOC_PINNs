@@ -97,7 +97,7 @@ Setup: 2,000 interior + 200 boundary + 200 initial points, 4 × 64 `tanh` networ
 | 5000 | 0.036 |
 | 10000 | 0.002 |
 
-**Observation:** More collocation points generally improves accuracy, especially at 10,000. The spike at 5,000 is not caused by the point count: that run's final training loss (2.5e-4) is 10–50× higher than its neighbours', i.e. Adam happened to be in a loss spike at step 10,000. Each count was trained once, so differences of this size are within run-to-run variability; averaging several seeds per count would be needed to measure the real trend.
+**Observation:** More collocation points generally improves accuracy, especially at 10,000. The spike at 5,000 is not caused by the point count: that run's final training loss (2.5e-4) is about 17× and 55× higher than its neighbours' (1.45e-5 at 2,500 points, 4.6e-6 at 10,000), i.e. Adam happened to be in a loss spike at step 10,000. Each count was trained once, so differences of this size are within run-to-run variability; averaging several seeds per count would be needed to measure the real trend.
 
 ### Wave Equation
 
