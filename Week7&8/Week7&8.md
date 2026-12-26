@@ -57,7 +57,8 @@ Everything above, plus:
 iterations) on observations from the corrected `exact_burgers`. Each seed changes the collocation points, the
 initialisation and the noise. For the same noisy data it also fits ν by least squares with the exact solution, which
 shows how well ν can be determined from these 200 points at all. Every run is in
-[`rerun_track_a.json`](rerun_track_a.json).
+[`rerun_track_a.json`](rerun_track_a.json). To redo it, run `python rerun_track_a.py` in this folder (3 seeds per
+noise level), then `python rerun_track_a.py --noise 0.05 0.1 --seeds 0 1 2 3 4 5 6 7` for the 8-seed rows.
 
 | Noise σ | Seeds | PINN, mean ν error (range) | Least-squares fit with the exact solution, mean (range) |
 |---|---:|---:|---:|
