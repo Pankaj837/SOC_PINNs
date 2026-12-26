@@ -2,7 +2,7 @@
 
 ## Overview
 
-Weeks 1–5 all solved **forward** problems: given a known PDE and its parameters, find the solution `u(x,t)`. Week 6 flips this around, the PDE's form is known, but one physical parameter is not. This is an **inverse problem**, and it's where PINNs do something classical solvers genuinely can't: treat the unknown parameter as just another trainable variable, optimized jointly with the network weights, using nothing but sparse, noisy observations plus the physics itself.
+Weeks 1–5 all solved **forward** problems: given a known PDE and its parameters, find the solution `u(x,t)`. Week 6 flips this around, the PDE's form is known, but one physical parameter is not. This is an **inverse problem**, and it's where PINNs do something classical solvers can't: treat the unknown parameter as just another trainable variable, optimized jointly with the network weights, using nothing but sparse, noisy observations plus the physics itself.
 
 > Notebook: [`PINNs_Week6.ipynb`](PINNs_Week6.ipynb). Its outputs are from the original run; source edits made afterwards (a seed and removal of an unused variable) were not re-executed.
 
@@ -86,7 +86,7 @@ The clean main run (10,000 epochs, 9.88%) and the σ = 0 sweep run (5,000 epochs
 
 Week 6 demonstrated the core idea behind PINN-based inverse problems: an unknown physical parameter can be recovered purely by making it trainable and letting the physics + data constrain it jointly, no separate optimization loop needed the way classical methods require.
 
-In **Week 7-8 (Track A)**, this same approach is pushed onto a genuinely harder, nonlinear problem: recovering Burgers' equation's viscosity from sparse, noisy data.
+In **Week 7-8 (Track A)**, this same approach is pushed onto a harder, nonlinear problem: recovering Burgers' equation's viscosity from sparse, noisy data.
 
 ## Known issues
 
