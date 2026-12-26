@@ -11,8 +11,11 @@ For each noisy data set it also fits nu by least squares with the exact solution
 solution's form, so it shows how well nu can be determined from this data at all.
 
 Usage:
-    python rerun_track_a.py --out rerun_track_a.json            # full run, GPU recommended
-    python rerun_track_a.py --smoke_test                        # a few iterations, checks the code path
+    python rerun_track_a.py --out rerun_track_a.json                     # full run (3 seeds), GPU recommended
+    python rerun_track_a.py --noise 0.05 0.1 --seeds 0 1 2 3 4 5 6 7    # then 8 seeds for the two noisiest levels
+    python rerun_track_a.py --smoke_test                                 # a few iterations, checks the code path
+
+The smoke test writes to smoke_test.json unless --out is given, so it never touches the saved results.
 """
 
 import argparse
@@ -156,18 +159,29 @@ def error_pct(nu):
     return abs(nu - NU_TRUE) / NU_TRUE * 100
 
 
-def main(argv=None):
+def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--noise", type=float, nargs="+", default=[0.0, 0.01, 0.05, 0.10])
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--adam_steps", type=int, default=8000)
     p.add_argument("--lr_step", type=int, default=3000)
     p.add_argument("--lbfgs_iters", type=int, default=3000)
-    p.add_argument("--out", default="rerun_track_a.json", help="results file; finished runs in it are skipped")
+    p.add_argument(
+        "--out",
+        help="results file; finished runs in it are skipped "
+        "(default rerun_track_a.json, or smoke_test.json with --smoke_test)",
+    )
     p.add_argument("--smoke_test", action="store_true")
     args = p.parse_args(argv)
     if args.smoke_test:
         args.noise, args.seeds, args.adam_steps, args.lbfgs_iters = [0.0], [0], 3, 2
+    if args.out is None:
+        args.out = "smoke_test.json" if args.smoke_test else "rerun_track_a.json"
+    return args
+
+
+def main(argv=None):
+    args = parse_args(argv)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     recipe = {"adam_steps": args.adam_steps, "lr_step": args.lr_step, "lbfgs_iters": args.lbfgs_iters}

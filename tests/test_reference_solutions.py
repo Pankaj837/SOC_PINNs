@@ -4,6 +4,7 @@ The functions are read straight out of the notebooks and scripts (no copies to d
 with NumPy only, so these tests need neither torch nor a GPU.
 """
 
+import argparse
 import ast
 import json
 import types
@@ -83,6 +84,14 @@ def test_exact_solution_fit_recovers_the_viscosity_from_clean_data():
     assert np.abs(burgers_at(x, t, NU) - u).max() < 1e-9  # the vectorised version agrees with the scalar one
     nu = load_function(RERUN_SCRIPT, "exact_solution_fit", burgers_at=burgers_at)(x, t, u)
     assert nu == pytest.approx(NU, rel=1e-3)
+
+
+def test_rerun_smoke_test_keeps_away_from_the_saved_results():
+    # Run from Week7&8/, the smoke test used to open rerun_track_a.json and stop on the recipe check.
+    parse_args = load_function(RERUN_SCRIPT, "parse_args", argparse=argparse)
+    assert parse_args([]).out == "rerun_track_a.json"
+    assert parse_args(["--smoke_test"]).out == "smoke_test.json"
+    assert parse_args(["--smoke_test", "--out", "s.json"]).out == "s.json"
 
 
 def test_burgers_initial_condition(exact_burgers):

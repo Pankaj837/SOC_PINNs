@@ -20,6 +20,7 @@ runs/
 mlruns/
 outputs/
 checkpoints/
+smoke_test.json
 
 # Editors and OS
 .vscode/
