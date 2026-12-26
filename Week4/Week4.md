@@ -2,7 +2,7 @@
 
 ## Overview
 
-Week 4 focused on reproducing the benchmark PINN result from the founding paper (Raissi et al. 2019) using pure PyTorch, no libraries. The Burgers' equation was solved using both **soft** and **hard** boundary condition enforcement, and an honest comparison between PINNs and classical Finite Element Methods (FEM) was written based on Grossmann et al. 2023.
+Week 4 focused on reproducing the benchmark PINN result from the founding paper (Raissi et al. 2019) using pure PyTorch, no libraries. The Burgers' equation was solved using both **soft** and **hard** boundary condition enforcement, and a comparison between PINNs and classical Finite Element Methods (FEM) was written based on Grossmann et al. 2023.
 
 > Notebook: [`PINNS_Week4.ipynb`](PINNS_Week4.ipynb). Its outputs are from the original run; source edits made afterwards (corrected reference solution and a seed; see Known issues) were not re-executed.
 
@@ -136,7 +136,7 @@ FEM requires a mesh. In 10+ dimensions, meshing is computationally impossible (c
 **Scenario 3 — Data Assimilation:**
 When you have noisy experimental data AND a known PDE, PINNs can fuse both into one training loss. Example: reconstructing a full velocity field from a few PIV sensor readings in fluid mechanics. FEM has no native way to incorporate scattered data.
 
-**Honest Limitations:**
+**Limitations:**
 - PINNs struggle with sharp shocks (as seen in this Burgers' result, the error is concentrated along the shock)
 - Training is slow, sensitive to hyperparameters, and not guaranteed to converge
 - For any smooth forward PDE on a simple domain, FEM is faster and more accurate

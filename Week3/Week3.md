@@ -134,7 +134,7 @@ ReLU's second derivative is zero almost everywhere, this would make `d²u/dx²` 
 
 Week 3 demonstrated that PINNs can handle full PDEs in 2D space-time domains, and that the DeepXDE library significantly simplifies the workflow. The collocation experiment confirmed that sampling density affects accuracy but with diminishing returns.
 
-In **Week 4**, the focus shifts to Burgers' equation, the benchmark PINN problem, implementing hard boundary conditions, and honestly comparing PINNs against classical FEM solvers.
+In **Week 4**, the focus shifts to Burgers' equation, the benchmark PINN problem, implementing hard boundary conditions, and comparing PINNs against classical FEM solvers.
 
 ## Known issues
 

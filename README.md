@@ -146,7 +146,7 @@ Each module builds a capability the next one needs:
 4. **Handle nonlinearity and boundary conditions properly** (Week 4), using the field's standard benchmark, Burgers' equation
 5. **Fix spectral bias** (Week 5), so the network can actually resolve sharp features
 6. **Use the physics constraint to recover unknowns, not just solve forward problems** (Week 6)
-7. **Push that to a genuinely hard nonlinear inverse problem** (Weeks 7–8), and compare it with a classical baseline
+7. **Push that to a hard nonlinear inverse problem** (Weeks 7–8), and compare it with a classical baseline
 
 ---
 

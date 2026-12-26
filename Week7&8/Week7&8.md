@@ -2,7 +2,7 @@
 
 ## Overview
 
-Week 6 established the core idea: an unknown PDE parameter can be recovered by making it trainable alongside the network, using sparse data + the physics constraint jointly. Weeks 7-8 push that same idea onto a genuinely hard, nonlinear problem, recovering the viscosity `ν` in Burgers' equation from 200 sparse, noisy observations, and benchmark it against a classical curve-fitting baseline.
+Week 6 established the core idea: an unknown PDE parameter can be recovered by making it trainable alongside the network, using sparse data + the physics constraint jointly. Weeks 7-8 push that same idea onto a hard, nonlinear problem, recovering the viscosity `ν` in Burgers' equation from 200 sparse, noisy observations, and benchmark it against a classical curve-fitting baseline.
 
 This module also documents a real debugging story: the first working version converged to the wrong answer, and finding out *why* mattered more than the fix itself.
 
@@ -23,7 +23,7 @@ This module also documents a real debugging story: the first working version con
 
 The first working implementation (not kept in this repo), same recipe as Week 6, ported to Burgers' equation, converged, but to the **wrong** ν: relative error stayed in the 75–215% range no matter how much training or optimizer tuning was applied (Adam, then Adam + L-BFGS refinement).
 
-**Root cause:** ν this small (0.003) produces a viscous shock only ~0.006 wide, thinner than the spacing between the grid points the 200 observations were being sampled from (~0.03). Almost no observation ever landed inside the region where ν actually has a visible effect. Away from the shock, Burgers' solutions for very different ν values look nearly identical, so the training data genuinely couldn't distinguish the correct ν from a wrong one. No amount of extra optimization fixes a parameter that the data can't identify.
+**Root cause:** ν this small (0.003) produces a viscous shock only ~0.006 wide, thinner than the spacing between the grid points the 200 observations were being sampled from (~0.03). Almost no observation ever landed inside the region where ν actually has a visible effect. Away from the shock, Burgers' solutions for very different ν values look nearly identical, so the training data couldn't distinguish the correct ν from a wrong one. No amount of extra optimization fixes a parameter that the data can't identify.
 
 **The actual fix, three parts:**
 1. **Continuous, shock-aware sampling** — observations sampled directly at continuous `(x,t)` locations instead of snapped to a coarse grid, with a portion deliberately placed inside the shock region (`x` near 0, `t` in [0.6, 1.0]), a normal experimental design choice (sensor placement), not a change to the true ν or the physics.
@@ -134,4 +134,4 @@ This baseline is deliberately simple, a closed-form fit. The rerun above adds th
 
 ## Conclusion
 
-Track A demonstrates the full arc of this project: from differentiating a network's output (Week 1) to using that mechanism to recover an unknown physical constant from sparse, noisy data on a nonlinear PDE (Week 7-8), while being honest about the one place a naive implementation silently fails, and why.
+Track A demonstrates the full arc of this project: from differentiating a network's output (Week 1) to using that mechanism to recover an unknown physical constant from sparse, noisy data on a nonlinear PDE (Week 7-8), while also showing the one place a naive implementation silently fails, and why.
