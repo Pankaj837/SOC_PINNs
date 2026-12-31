@@ -63,7 +63,7 @@ Selected a specialization track for Weeks 7-8, with reading plan and project des
 | 0.01 | 0.011546 | 15.46% |
 | 0.05 | 0.006041 | 39.59% |
 
-Error grows with noise, as expected: noisier observations pull the data-fitting term toward incorrect values, and with only 100 sparse points there's limited redundancy to average that noise out. Recovery stays in a reasonable, physically plausible range even at 5% noise rather than diverging wildly, since the PDE residual continues to regularize the fit.
+Error grows with noise, as expected. These are single runs, and the noisy ones were favourable draws. For these 100 points, the best possible standard error of k is about 25% at σ = 0.01 and 125% at σ = 0.05. In 1,000 simulated fits with the exact solution, the mean error was 20% and 86%, and only 24% of the fits at σ = 0.05 were as good as the 39.6% above. So this data cannot determine k at σ = 0.05, with a PINN or any other method.
 
 **Why k is hard to pin down here:** the solution is essentially `u ≈ e^(−(k + Dπ²)t) sin(πx)`, and with D = 0.001, `Dπ² ≈ 0.0099`, about the same size as k = 0.01. Over t ∈ [0, 1], u decays by only ~2% in total, of which k accounts for ~1%. Recovering k to 10% therefore means resolving a ~0.1% change in u, and noise with σ = 0.01 is as large as k's entire signal. That explains the steep noise sensitivity.
 

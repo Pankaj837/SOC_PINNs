@@ -1,0 +1,122 @@
+[
+ {
+  "mode": "pinn",
+  "omega0": 5.0,
+  "points": 100,
+  "steps": 40000,
+  "seed": 0,
+  "final_loss": 0.0001468178234063089,
+  "dense_residual": 31.866722106933594,
+  "rms_error": 0.546857476234436
+ },
+ {
+  "mode": "pinn",
+  "omega0": 5.0,
+  "points": 1000,
+  "steps": 40000,
+  "seed": 0,
+  "final_loss": 0.5141662955284119,
+  "dense_residual": 0.5118169784545898,
+  "rms_error": 0.3591586649417877
+ },
+ {
+  "mode": "supervised",
+  "omega0": 5.0,
+  "points": 300,
+  "steps": 20000,
+  "seed": 0,
+  "final_loss": 1.1190981240360998e-05,
+  "dense_residual": 1.3696463108062744,
+  "rms_error": 0.003352535655722022
+ },
+ {
+  "mode": "supervised",
+  "omega0": 20.0,
+  "points": 300,
+  "steps": 20000,
+  "seed": 0,
+  "final_loss": 0.15025989711284637,
+  "dense_residual": 1055.0250244140625,
+  "rms_error": 0.3876352608203888
+ },
+ {
+  "mode": "pinn",
+  "omega0": 5.0,
+  "points": 100,
+  "steps": 40000,
+  "seed": 1,
+  "final_loss": 0.0014262445038184524,
+  "dense_residual": 40.4269905090332,
+  "rms_error": 0.5461505651473999
+ },
+ {
+  "mode": "pinn",
+  "omega0": 5.0,
+  "points": 1000,
+  "steps": 40000,
+  "seed": 1,
+  "final_loss": 1.0222195386886597,
+  "dense_residual": 0.9879075288772583,
+  "rms_error": 0.41591939330101013
+ },
+ {
+  "mode": "supervised",
+  "omega0": 5.0,
+  "points": 300,
+  "steps": 20000,
+  "seed": 1,
+  "final_loss": 0.0001012752327369526,
+  "dense_residual": 2.4668893814086914,
+  "rms_error": 0.012142389081418514
+ },
+ {
+  "mode": "supervised",
+  "omega0": 20.0,
+  "points": 300,
+  "steps": 20000,
+  "seed": 1,
+  "final_loss": 0.19042125344276428,
+  "dense_residual": 1698.5531005859375,
+  "rms_error": 0.436360627412796
+ },
+ {
+  "mode": "pinn",
+  "omega0": 5.0,
+  "points": 100,
+  "steps": 40000,
+  "seed": 2,
+  "final_loss": 0.006164697930216789,
+  "dense_residual": 628.5167236328125,
+  "rms_error": 0.5512949228286743
+ },
+ {
+  "mode": "pinn",
+  "omega0": 5.0,
+  "points": 1000,
+  "steps": 40000,
+  "seed": 2,
+  "final_loss": 0.5963071584701538,
+  "dense_residual": 0.5997310280799866,
+  "rms_error": 0.3757213354110718
+ },
+ {
+  "mode": "supervised",
+  "omega0": 5.0,
+  "points": 300,
+  "steps": 20000,
+  "seed": 2,
+  "final_loss": 9.054530892171897e-06,
+  "dense_residual": 2.036599636077881,
+  "rms_error": 0.00301165203563869
+ },
+ {
+  "mode": "supervised",
+  "omega0": 20.0,
+  "points": 300,
+  "steps": 20000,
+  "seed": 2,
+  "final_loss": 0.17527969181537628,
+  "dense_residual": 1067.5982666015625,
+  "rms_error": 0.41864874958992004
+ }
+]

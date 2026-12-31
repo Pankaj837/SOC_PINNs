@@ -72,11 +72,11 @@ In this run Fourier features gave the largest improvement, cutting L2 error by ~
 
 ### Which fix helped most?
 
-Fourier features (σ=10) helped most for the shock region. By embedding `(x,t)` into high-frequency sine/cosine features, the network gained access to sharp-gradient basis functions from the start of training, rather than having to discover them slowly. Gradient-norm balancing improved training stability but had a smaller effect on the shock itself, since it doesn't change what frequencies the network can represent, it only rebalances competing loss terms.
+Fourier features (σ=10) had the lowest overall error. By embedding `(x,t)` into high-frequency sine/cosine features, the network gets sharp-gradient basis functions from the start of training, rather than having to discover them slowly. Gradient-norm balancing doesn't change what frequencies the network can represent; it only rebalances competing loss terms. The error inside the shock region and the stability of the training were not measured separately.
 
 ### Gradient norm observation
 
-The expectation was that `L_pde` has the largest gradient norm (second-order derivatives amplify gradients) and drowns out `L_ic` and `L_bc`, which would also explain why hard BCs (Week 4) helped by removing `L_bc` from the competition. The notebook does not log the per-term gradient norms, so this is not verified. The one observable hint points the other way at initialisation: the balanced loss at epoch 0 was 0.27 against 4.8 for vanilla. Since the raw IC loss of a near-constant untrained network is about mean(sin²(πx)) ≈ 0.5 either way, this implies the adaptive IC/BC weights started well below 1, i.e. the IC/BC gradients were initially *larger* than average (the PDE residual is near zero for an untrained, almost constant network).
+The expectation was that `L_pde` has the largest gradient norm (second-order derivatives amplify gradients) and drowns out `L_ic` and `L_bc`, which would also explain why hard BCs (Week 4) helped by removing `L_bc` from the competition. The notebook does not log the per-term gradient norms, so this is not verified. The one observable hint points the other way at initialisation: the balanced loss at epoch 0 was 0.27 against 4.8 for vanilla. Since the raw IC loss of a near-constant untrained network is about mean(sin²(πx)) ≈ 0.5 either way, this implies that the adaptive IC weight started well below 1, i.e. the IC gradient was initially *larger* than average (the PDE residual is near zero for an untrained, almost constant network).
 
 ---
 
