@@ -97,7 +97,7 @@ Setup: 2,000 interior + 200 boundary + 200 initial points, 4 × 64 `tanh` networ
 | 5000 | 0.036 |
 | 10000 | 0.002 |
 
-**Observation:** More collocation points generally improves accuracy, especially at 10,000. The spike at 5,000 is not caused by the point count: that run's final training loss (2.5e-4) is about 17× and 55× higher than its neighbours' (1.45e-5 at 2,500 points, 4.6e-6 at 10,000), i.e. Adam happened to be in a loss spike at step 10,000. Each count was trained once, so differences of this size are within run-to-run variability; averaging several seeds per count would be needed to measure the real trend.
+**Observation:** No trend can be read from these five single runs. The spike at 5,000 is not caused by the point count: that run's final training loss (2.5e-4) is about 17× and 55× higher than its neighbours' (1.45e-5 at 2,500 points, 4.6e-6 at 10,000), i.e. Adam happened to be in a loss spike at step 10,000. Each count was trained once, so differences of this size are within run-to-run variability; averaging several seeds per count would be needed to measure the real trend.
 
 ### Wave Equation
 
@@ -123,7 +123,7 @@ Setup: 5,000 interior + 200 boundary + 200 initial points, 4 × 64 `tanh` networ
 ## Reflection Questions
 
 **Q1: Why does more collocation points help but with diminishing returns?**
-More points means we check the equation at more locations, giving the network better coverage of the domain. But beyond a certain point, the network's capacity becomes the bottleneck, adding more points doesn't help if the network architecture cannot learn faster.
+More points means the equation is checked at more locations. Beyond some density, other errors dominate: how far the optimizer got, and the size of the network. This is the usual explanation; the five single runs above are too noisy to show it.
 
 **Q2: Why use `tanh` instead of `ReLU` for PINNs?**
 ReLU's second derivative is zero almost everywhere, this would make `d²u/dx²` always zero, making the PDE loss meaningless for second-order equations. `tanh` is smooth and infinitely differentiable, making it the standard activation for PINNs.
@@ -132,7 +132,7 @@ ReLU's second derivative is zero almost everywhere, this would make `d²u/dx²` 
 
 ## Conclusion & Next Steps
 
-Week 3 demonstrated that PINNs can handle full PDEs in 2D space-time domains, and that the DeepXDE library significantly simplifies the workflow. The collocation experiment confirmed that sampling density affects accuracy but with diminishing returns.
+Week 3 demonstrated that PINNs can handle full PDEs in 2D space-time domains, and that the DeepXDE library significantly simplifies the workflow. The collocation experiment used one run per point count, and the run-to-run differences were larger than any effect of the number of points.
 
 In **Week 4**, the focus shifts to Burgers' equation, the benchmark PINN problem, implementing hard boundary conditions, and comparing PINNs against classical FEM solvers.
 

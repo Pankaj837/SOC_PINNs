@@ -23,7 +23,7 @@ This module also documents a real debugging story: the first working version con
 
 The first working implementation (not kept in this repo), same recipe as Week 6, ported to Burgers' equation, converged, but to the **wrong** ν: relative error stayed in the 75–215% range no matter how much training or optimizer tuning was applied (Adam, then Adam + L-BFGS refinement).
 
-**Root cause:** ν this small (0.003) produces a viscous shock only ~0.006 wide, thinner than the spacing between the grid points the 200 observations were being sampled from (~0.03). Almost no observation ever landed inside the region where ν actually has a visible effect. Away from the shock, Burgers' solutions for very different ν values look nearly identical, so the training data couldn't distinguish the correct ν from a wrong one. No amount of extra optimization fixes a parameter that the data can't identify.
+**Likely causes:** ν this small (0.003) produces a viscous shock only ~0.006 wide, thinner than the spacing between the grid points the 200 observations were being sampled from (~0.03). Few observations landed where ν has a strong effect, so ν was poorly determined. I first called this the root cause, but it cannot be the whole story: on clean data drawn from such a grid, a least-squares fit with the exact solution recovers ν to better than 0.001%, and a ν that is 1.75–3.15× too large misses the data by an RMS of 0.01–0.06. So the information was there, and the PINN training did not use it. At σ = 0.01 the best possible standard error from such a grid is about 3–4%, against 1.2% with the shock observations used below. The three changes were made together, so their separate effects are not known.
 
 **The actual fix, three parts:**
 1. **Continuous, shock-aware sampling** — observations sampled directly at continuous `(x,t)` locations instead of snapped to a coarse grid, with a portion deliberately placed inside the shock region (`x` near 0, `t` in [0.6, 1.0]), a normal experimental design choice (sensor placement), not a change to the true ν or the physics.
@@ -69,13 +69,15 @@ noise level), then `python rerun_track_a.py --noise 0.05 0.1 --seeds 0 1 2 3 4 5
 
 **These numbers replace the single-run results below.** What they show:
 
-- **Clean data:** the error drops from 0.64% to 0.01%. The slightly wrong observations are the likely reason the original was higher.
+- **Clean data:** the error is 0.01%, against 0.36% for the same recipe in the original sweep. The slightly wrong observations and the missing seed both changed, so the reason is not established.
 - **Noise matters far more than the single runs suggested.** The original sweep reported 0.55% at σ = 0.05 and 3.76% at
   σ = 0.10. The eight repeats gave 2.5–11.9% and 5.0–50.9%, so both originals were lucky draws.
 - **Much of that error is in the data, not the method.** Even the fit with the exact solution is off by 5.8% and 11.8% on
   average. ν only shows in the thin shock, and 60 noisy points there do not pin it down.
+- **At σ = 0.05 the PINN is already biased low:** by 4.9% on average (7 of 8 runs), against 0.9% for the exact fit.
 - **At σ = 0.10 the PINN adds error of its own.** It is worse than the exact fit in 7 of 8 runs and underestimates ν in 7 of 8
-  (26% too low on average). The cause was not investigated; the fixed loss weight on the noisy observations
+  (26% too low on average). The error appears in the L-BFGS stage: 8.2% on average after Adam, 27.5% after L-BFGS,
+  worse in 7 of 8 runs. L-BFGS probably fits the noise, but this was not tested; the fixed loss weight on the noisy observations
   (`50·L_data`) is the first thing to test.
 
 ### Clean-data recovery (original single run)
@@ -119,7 +121,7 @@ This baseline is deliberately simple, a closed-form fit. The rerun above adds th
 
 **Where PINNs win here:** closed-form parameter fitting needs a model of the solution's shape. For a nonlinear PDE like Burgers', no simple closed form exists, and the baseline's 1184% error is exactly this assumption failing. A PINN needs no such assumption; it discovers the shape and the parameter simultaneously, without an inner PDE solver.
 
-**Where identifiability, not optimization, was the real constraint:** the debugging journey above is the main finding of this module. A converged, low-loss training run is not sufficient evidence that a recovered parameter is correct — if the data can't distinguish between candidate values of ν, the optimizer will happily converge to a self-consistent but wrong answer. Sensor placement (or sample coverage) matters as much as model capacity or training budget.
+**What this module taught:** a converged, low-loss training run is not sufficient evidence that a recovered parameter is correct. Two things have to be checked separately: whether the data determines the parameter at all (a fit with the exact solution, or a sensitivity calculation, answers that), and whether the PINN training uses that information. Sensor placement matters for the first, and collocation points, parametrization and loss weights for the second.
 
 ---
 

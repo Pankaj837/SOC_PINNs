@@ -30,9 +30,11 @@ sparse sensor data alone.
 A fit that assumes linear diffusion instead of Burgers' equation (scipy `curve_fit`) is off by 1229 %.
 
 - **Without noise the PINN recovers ν almost exactly.**
-- **Up to σ = 0.05 its error is about as large as that of a fit that already knows the exact solution,** so the limit is
-  the information in 200 noisy points, not the method.
-- **At σ = 0.10 the PINN is clearly worse than that fit** and underestimates ν in 7 of 8 runs. I have not found out why.
+- **At σ = 0.05 its average error is similar to that of a fit that already knows the exact solution** (6.9 % vs 5.8 %).
+  But the PINN is already biased: its ν is 4.9 % too low on average (too low in 7 of 8 runs), against 0.9 % for the fit.
+- **At σ = 0.10 the PINN is clearly worse than that fit** and underestimates ν in 7 of 8 runs. The error appears in the
+  L-BFGS stage: it is 8 % on average after Adam and 28 % after L-BFGS. A likely reason, not tested, is that L-BFGS fits the
+  noise. Stopping after Adam is no general cure: on clean data ν is then still 8 % too high.
 
 These numbers come from [`rerun_track_a.py`](Week7%268/rerun_track_a.py), which repeats the notebook's recipe with the
 corrected reference solution and several seeds. The submitted notebook reported 0.64 % (clean) and 3.76 % (σ = 0.10) from
@@ -40,10 +42,11 @@ one run each. The 3.76 % was a lucky draw: none of the eight repeats came that c
 
 A PINN treats the unknown viscosity ν of the nonlinear Burgers' equation as a trainable parameter. It fits ν jointly
 with the solution, using only **200 sparse, noisy observations** and a starting guess 16× too large. The first version
-converged to the wrong ν (75–215 % error) whatever the optimizer settings. The root cause was **identifiability**: at
-this small ν the viscous shock is so thin that no observation landed inside it. Three changes fixed it: sampling
-observations and collocation points with deliberate coverage of the shock, a log-space parametrization of ν, and L-BFGS
-refinement after Adam. The linear-diffusion fit fails because it assumes a solution shape that the nonlinear problem
+converged to the wrong ν (75–215 % error) whatever the optimizer settings. Three changes made together fixed it: more
+observations in the shock, more collocation points in the shock, and a log-space parametrization of ν. I did not test them
+one by one. At this small ν the viscous shock is very thin, and observations inside it make ν about three times better
+determined. The first version's data did contain ν, though: on clean data from a similar coarse grid, a fit with the exact
+solution recovers it almost exactly. So its failure was at least partly in the PINN training. The linear-diffusion fit fails because it assumes a solution shape that the nonlinear problem
 does not have. The fit with the exact solution is the stronger comparison, and it beats the PINN at high noise. It is
 only possible because this problem has a known solution; the PINN needs just the equation.
 
@@ -54,11 +57,11 @@ Full write-up: [`Week7&8/Week7&8.md`](Week7%268/Week7%268.md).
 | Week | Topic | Key result (from the notebook outputs) |
 |---|---|---|
 | [1](Week1/Week1.md) | Autograd w.r.t. inputs | Network fit of sin(x): max error 0.007 (u), 0.110 (u′), 0.604 (u″) |
-| [2](Week2/Week2.md) | First PINN: damped oscillator | RMS error 0.028 at ω₀ = 1; ≈ 0.55 (collapse to zero) for ω₀ ≥ 5, i.e. spectral bias |
+| [2](Week2/Week2.md) | First PINN: damped oscillator | RMS error 0.028 at ω₀ = 1 (as large as the old reference's own error); ≈ 0.55 (collapse to zero) for ω₀ ≥ 5, at ω₀ = 5 mainly because 100 collocation points are too few |
 | [3](Week3/Week3.md) | Heat & wave equations (DeepXDE) | Heat equation relative L2 error 0.027; collocation sweep 500 → 10,000 points |
 | [4](Week4/Week4.md) | Burgers' equation, soft vs hard BCs | RMS error 0.072 (soft) vs 0.023 (hard BCs) |
 | [5](Week5/Week5.md) | Fourier features, gradient-norm balancing | RMS error 0.029 (vanilla) → 0.020 (Fourier features, σ = 10) |
-| [6](Week6/Week6.md) | Inverse problem: reaction rate k | k recovered to 2–10 % (clean), 40 % at σ = 0.05 |
+| [6](Week6/Week6.md) | Inverse problem: reaction rate k | k recovered to 2–10 % (clean), 40 % at σ = 0.05 (one lucky draw: this data cannot determine k at that noise) |
 | [7–8](Week7%268/Week7%268.md) | Inverse problem: Burgers' viscosity ν | ν error 0.01 % (clean), 0.6 % at σ = 0.01, 7 % at σ = 0.05, 28 % at σ = 0.10 (means over 3–8 seeds) |
 
 ## Repo layout
@@ -100,7 +103,7 @@ next. The notebook next to it is self-contained, so you can open it in Colab or 
 - PINN components: network as surrogate solution, collocation points, loss construction
 - Physics-residual loss and initial-condition loss (soft constraints)
 - Solved the damped harmonic oscillator ODE from scratch in PyTorch
-- Frequency sweep experiment revealing spectral bias
+- Frequency sweep in which the PINN fails, and a check of the causes: too few collocation points and spectral bias
 
 **Week 3: canonical PDEs (heat equation and wave equation)**
 
@@ -141,10 +144,10 @@ next. The notebook next to it is self-contained, so you can open it in Colab or 
 Each module builds a capability the next one needs:
 
 1. **Differentiate a network w.r.t. its inputs** (Week 1): the one trick that makes PINNs possible
-2. **Assemble that into a full physics-constrained loss** (Week 2), and immediately hit spectral bias, a real limitation
+2. **Assemble that into a full physics-constrained loss** (Week 2), and see it fail on faster oscillations
 3. **Scale to full PDEs in space and time** (Week 3)
 4. **Handle nonlinearity and boundary conditions properly** (Week 4), using the field's standard benchmark, Burgers' equation
-5. **Fix spectral bias** (Week 5), so the network can actually resolve sharp features
+5. **Reduce spectral bias** (Week 5), so the network can better resolve sharp features
 6. **Use the physics constraint to recover unknowns, not just solve forward problems** (Week 6)
 7. **Push that to a hard nonlinear inverse problem** (Weeks 7–8), and compare it with a classical baseline
 
@@ -197,12 +200,15 @@ from the original runs. Details are in each week's write-up.
 
 - **Burgers' reference solution (Weeks 4, 5, 7, 8).** `exact_burgers` integrated the Hopf-Cole formula over [−1, 1]
   instead of the whole real line, and `scipy.quad` missed narrow peaks at a few points. The old reference has an RMS
-  error of 0.020 (max 0.43) on the evaluation grid. Effects: the Week 4 conclusion (hard BCs beat soft BCs) still holds
-  within that bound, but the Week 5 ranking between methods is not conclusive. In Track A, all 60 shock-region
+  error of 0.020 (max 0.43) on the evaluation grid. Effects: the Week 4 result (hard BCs beat soft BCs) holds
+  for that pair of runs only: the same soft-BC setup scored 0.029 in Week 5, close to the 0.023 of the
+  hard BCs. The Week 5 ranking between methods is not conclusive. In Track A, all 60 shock-region
   observations were accurate, but 28 of the 140 general observations (mostly near x = ±1) were off by more than 0.01;
   Track A has been rerun with the corrected solution (see the highlight above).
 - **Oscillator reference solution (Week 2).** It omitted a term needed for ẋ(0) = 0. Its own RMS error at ω₀ = 1
-  (0.028) is as large as the reported PINN error there. The spectral-bias finding for ω₀ ≥ 5 is unaffected.
+  (0.028) is as large as the reported PINN error there. The failures for ω₀ ≥ 5 are unaffected.
+- **Week 2 explanation.** The failure at ω₀ = 5 was first put down to spectral bias. A follow-up check with three seeds
+  ([Week2](Week2/Week2.md)) shows that the network can represent that solution, and violates the ODE between the points.
 - **Week 3 write-up numbers** have been corrected to match the notebook: relative L2 error 0.027 (not 0.013), and maximum
   absolute error ≈ 0.018 (not 0.007).
 - **Single runs.** Every notebook experiment was trained once without a PyTorch seed (the Track A rerun uses 3–8 seeds). Run-to-run variation is large: the same

@@ -117,7 +117,7 @@ Based on Grossmann et al. 2023 ("Can PINNs beat FEM?"), answered: when would you
 | Soft BCs | 0.0721 |
 | Hard BCs | 0.0235 |
 
-**Hard BCs performed better** because the network is mathematically forced to satisfy `u(±1,t)=0`, removing one source of loss conflict and simplifying the optimization landscape.
+**Hard BCs scored better in this pair of runs.** A possible reason is that the network is mathematically forced to satisfy `u(±1,t)=0`, which removes one source of loss conflict. One run each does not establish it: the same soft-BC setup scored 0.029 in Week 5.
 
 **However**, on geometries where constructing a closed-form distance function is difficult (e.g. irregular 3D domains), soft BCs are more practical.
 
